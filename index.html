@@ -672,8 +672,8 @@ const cref=path=>{const r=collection(fs,path);return{path,doc:id=>dref(path+'/'+
 const adapter={doc:dref,collection:cref};
 let started=false;
 onAuthStateChanged(auth,u=>{
-  if(u){$('login').hidden=true;$('logout').hidden=false;showAccounts(u);if(!started){started=true;window.__dbResolve(adapter)}}
-  else{if(started){location.reload();return}$('login').hidden=false;$('logout').hidden=true;setTimeout(()=>$('l-user').focus(),50)}
+  if(u){if(sessionLeft()<=0){endSession();return}$('login').hidden=true;$('logout').hidden=false;showAccounts(u);tickSession();if(!started){started=true;window.__dbResolve(adapter)}}
+  else{if(started){try{sessionStorage.setItem('ml-timeout','1')}catch(e){}location.reload();return}$('login').hidden=false;try{if(sessionStorage.getItem('ml-timeout')){sessionStorage.removeItem('ml-timeout');$('l-msg').textContent='Wylogowano. Zaloguj się ponownie.'}}catch(e){}$('logout').hidden=true;setTimeout(()=>$('l-user').focus(),50)}
 });
 /* Logowanie na nazwę użytkownika: Firebase trzyma konta (hasła jako hash), nazwa zamienia się na techniczny adres */
 const USERS=((window.APP_CONFIG&&window.APP_CONFIG.uzytkownicy)||[]).map(u=>String(u).trim().toLowerCase()).filter(Boolean);
@@ -692,11 +692,19 @@ $('l-form').addEventListener('submit',async e=>{
   if(pw.length<6){m.textContent='Hasło musi mieć co najmniej 6 znaków.';return}
   if(setup&&pw!==$('l-pass2').value){m.textContent='Hasła nie są takie same.';return}
   $('l-btn').disabled=true;
-  try{setup?await createUserWithEmailAndPassword(auth,toEmail(u),pw):await signInWithEmailAndPassword(auth,toEmail(u),pw)}
+  try{markLogin();setup?await createUserWithEmailAndPassword(auth,toEmail(u),pw):await signInWithEmailAndPassword(auth,toEmail(u),pw)}
   catch(x){const c=x?.code||'';m.textContent=c==='auth/email-already-in-use'?'To konto ma już hasło — kliknij „Mam już hasło — zaloguj”.':/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'Zła nazwa użytkownika lub hasło.':c==='auth/too-many-requests'?'Za dużo prób. Spróbuj za kilka minut.':c==='auth/weak-password'?'Za słabe hasło (min. 6 znaków).':c==='auth/operation-not-allowed'?'W Firebase nie jest włączone logowanie „E-mail/hasło”.':'Nie udało się ('+(c||'błąd')+').'}
   finally{$('l-btn').disabled=false}
 });
-$('logout').addEventListener('click',()=>signOut(auth));
+$('logout').addEventListener('click',()=>endSession());
+/* Sesja: automatyczne wylogowanie po X minutach od zalogowania (domyślnie 30) */
+const SESJA=Math.max(1,Number(window.APP_CONFIG&&window.APP_CONFIG.sesjaMinuty)||30)*6e4,KEY='ml-login-at';
+function markLogin(){try{localStorage.setItem(KEY,String(Date.now()))}catch(e){}}
+function loginAt(){let t=0;try{t=Number(localStorage.getItem(KEY))||0}catch(e){}if(!t){t=Date.now();markLogin()}return t}
+function sessionLeft(){return loginAt()+SESJA-Date.now()}
+function endSession(){try{localStorage.removeItem(KEY)}catch(e){}signOut(auth)}
+function tickSession(){if(!auth.currentUser)return;const l=sessionLeft();if(l<=0){endSession();return}$('logout').textContent=`Wyloguj (${Math.ceil(l/6e4)} min)`}
+setInterval(tickSession,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickSession()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Panel kont: admin nadaje pierwsze hasła graczom (przez drugą instancję Firebase, żeby nie wylogować admina) */
 const nameOf=u=>String(u.email||'').split('@')[0];

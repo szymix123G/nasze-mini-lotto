@@ -19,6 +19,9 @@ window.APP_CONFIG = {
   // Konto admina: ustawia sobie hasło przy pierwszym uruchomieniu i nadaje pierwsze hasła graczom.
   admin: "admin",
 
+  // Po ilu minutach od zalogowania aplikacja sama wyloguje.
+  sesjaMinuty: 30,
+
   // Techniczna końcówka kont w Firebase (nikt jej nie wpisuje). Zostaw bez zmian.
   domenaKont: "nasze-mini-lotto.local",
 
