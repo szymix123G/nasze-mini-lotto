@@ -285,7 +285,7 @@ const today=()=>ymd(new Date());
 const nextDraw=()=>{const t=today();return new Date()<at22(t)?t:add(t,1)};
 const hw=h=>h===1?'trafienie':(h>=2&&h<=4)?'trafienia':'trafień';
 const plural=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?b:c;
-const DEF={players:[{id:'p1',name:'Gracz 1'},{id:'p2',name:'Gracz 2'}],bets:[[],[]],price:2,perCoupon:10,remind:3,auto:true};
+const DEF={players:[{id:'p1',name:'Damian'},{id:'p2',name:'Czak'}],bets:[[4,14,20,27,34],[9,21,32,37,41]],price:2,perCoupon:10,remind:3,auto:true};
 
 let db=null,sample=null,cfg=null,cfgKnown=false,cfgDirty=false,edit=null,readOnly=false,fetching=false,autoDone=false,extending=false;
 let deposits=[],coupons=[],draws={};
