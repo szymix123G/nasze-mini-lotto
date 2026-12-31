@@ -2,12 +2,13 @@
 //    (Konsola Firebase → Ustawienia projektu → Twoje aplikacje → aplikacja Web → "Konfiguracja SDK").
 //    Te dane nie są tajne — dostęp chronią reguły Firestore (plik firestore.rules).
 window.FIREBASE_CONFIG = {
-  apiKey: "WKLEJ_apiKey",
-  authDomain: "TWOJ-PROJEKT.firebaseapp.com",
-  projectId: "TWOJ-PROJEKT",
-  storageBucket: "TWOJ-PROJEKT.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:0000000000000000"
+  apiKey: "AIzaSyBw5oJetX9V2pkWV_DkT6CCtJvcs8q45mI",
+  authDomain: "tata-3a8ca.firebaseapp.com",
+  projectId: "tata-3a8ca",
+  storageBucket: "tata-3a8ca.firebasestorage.app",
+  messagingSenderId: "978441647095",
+  appId: "1:978441647095:web:7ec59c105ac1af264e74f2",
+  measurementId: "G-HD4ZEM324V"
 };
 
 window.APP_CONFIG = {
