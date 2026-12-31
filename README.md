@@ -38,7 +38,7 @@ Po minucie lub dwóch strona będzie pod adresem `https://TWOJA-NAZWA.github.io/
 
 ## 3. Pierwsze uruchomienie
 
-- **Od razu po włączeniu strony** admin klika **„Pierwsze uruchomienie (admin): ustaw hasło”**, wpisuje nazwę `admin` i wymyśla hasło. Robi się to tylko raz.
+- **Od razu po włączeniu strony** admin wchodzi pod adres strony z dopiskiem **`#admin-start`** (np. `https://szymix123g.github.io/nasze-mini-lotto/#admin-start`), klika **„Pierwsze uruchomienie (admin): ustaw hasło”** i wymyśla hasło. Robi się to tylko raz. Pod zwykłym adresem ten przycisk jest ukryty.
 - Admin wchodzi w **Ustawienia → Konta graczy** i nadaje pierwsze hasła kontom `damian` i `czak`. Przekazuje je osobiście, nie przez czat.
 - Każdy po zalogowaniu może zmienić swoje hasło w **Ustawienia → Moje hasło**.
 - Zapomniane hasło gracza: **Firebase → Authentication → Users**, usuń to konto, a admin utworzy je ponownie w aplikacji. Wspólne dane zostają nietknięte.

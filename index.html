@@ -67,7 +67,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
   <label>Hasło<input id="l-pass" type="password" autocomplete="current-password" required></label>
   <label id="l-pass2-wrap" hidden>Powtórz hasło<input id="l-pass2" type="password" autocomplete="new-password"></label>
   <button type="submit" id="l-btn">Zaloguj</button>
-  <button type="button" class="ghost" id="l-mode">Pierwsze uruchomienie (admin): ustaw hasło</button>
+  <button type="button" class="ghost" id="l-mode" hidden>Pierwsze uruchomienie (admin): ustaw hasło</button>
   <div id="l-msg" role="alert"></div>
 </form></div>
 <header class="hero">
@@ -682,6 +682,8 @@ const ALL=[ADMIN,...USERS.filter(u=>u!==ADMIN)];
 const DOMAIN=(window.APP_CONFIG&&window.APP_CONFIG.domenaKont)||'nasze-mini-lotto.local';
 const toEmail=u=>u+'@'+DOMAIN;
 let setup=false;
+/* Przycisk pierwszego uruchomienia widać tylko pod linkiem .../#admin-start */
+const showSetup=()=>{$('l-mode').hidden=location.hash!=='#admin-start'};showSetup();addEventListener('hashchange',showSetup);
 $('l-mode').addEventListener('click',()=>{setup=!setup;$('l-pass2-wrap').hidden=!setup;$('l-btn').textContent=setup?'Ustaw hasło admina i wejdź':'Zaloguj';$('l-mode').textContent=setup?'Mam już hasło — zaloguj':'Pierwsze uruchomienie (admin): ustaw hasło';$('l-info').textContent=setup?`Tylko raz, dla konta „${ADMIN}”: wpisz tę nazwę i wymyśl hasło (min. 6 znaków). Graczom hasła nada admin w Ustawieniach.`:'Zaloguj się swoją nazwą użytkownika.';if(setup)$('l-user').value=ADMIN;$('l-pass').autocomplete=setup?'new-password':'current-password';$('l-msg').textContent=''});
 $('l-form').addEventListener('submit',async e=>{
   e.preventDefault();const m=$('l-msg');m.textContent='';
