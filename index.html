@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nasze Mini Lotto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16110e);--ink:light-dark(#1d1714,#f4ece6);--mut:light-dark(#6e625b,#b5a89f);--line:light-dark(#ecdfd7,#3a2f29);--card:light-dark(#fbf5f1,#211a16);--red:light-dark(#d63a2b,#a92a1f);--hit:#ffd23f;--warn:light-dark(#fff2c4,#3d3110);--win:light-dark(#16a34a,#3ddc7e);--winbg:light-dark(#dcf7e5,#12331f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}h2{font-size:clamp(26px,4vw,36px);font-weight:800}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+.mut{color:var(--mut)}small{font-size:13px}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:500;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+input,select{min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.b{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#fff;color:#1d1714;font-weight:700;box-shadow:inset 0 -4px 0 rgba(0,0,0,.13),0 0 0 1px rgba(0,0,0,.08)}
+.b.hit{background:var(--hit)}.balls{display:flex;flex-wrap:wrap;gap:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+</style>
+<script>window.__dbP=new Promise(r=>window.__dbResolve=r);window.claude={use:async n=>n==='db'?window.__dbP:null};</script>
+<script src="config.js"></script>
+<style>
+#login{position:fixed;inset:0;z-index:50;background:var(--red);color:#fff;display:grid;place-items:center;padding:20px}
+#login[hidden]{display:none}
+#login form{background:var(--bg);color:var(--ink);border-radius:22px;padding:28px;width:min(100%,400px);display:grid;gap:14px}
+#login h2{font-size:30px}#l-msg{min-height:20px;color:var(--red);font-size:15px}
+#logout{margin-inline-start:auto;flex:none;min-height:40px;padding:0 14px;font-size:15px}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--red);color:#fff;padding:28px 0 34px}
+.hero .wrap{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:center}
+.hero h1{font-size:clamp(34px,6vw,52px);font-weight:800}
+.hero .b{width:clamp(50px,9vw,66px);height:clamp(50px,9vw,66px);font-size:clamp(20px,3.4vw,26px)}
+.hero .balls{gap:10px;margin:18px 0 6px}
+.next{font-size:17px;margin-top:14px}.next b{font-weight:700}
+.money{background:rgba(0,0,0,.18);border-radius:22px;padding:22px}
+.money .big{font-size:clamp(40px,7vw,60px);font-weight:800;line-height:1}
+.money dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:18px 0 0}
+.money dt{font-size:13px;opacity:.85}.money dd{margin:0;font-weight:700;font-size:20px}
+.last{margin-top:16px;font-size:15px}.last .balls{margin:6px 0 0;gap:6px}.last .b{width:36px;height:36px;font-size:15px}
+.hero a{color:#fff}
+</style>
+<div id="login" hidden><form id="l-form" novalidate>
+  <h2 id="l-title">Nasze Mini Lotto</h2>
+  <p class="mut" style="margin:0" id="l-info">Zaloguj się swoją nazwą użytkownika.</p>
+  <label>Nazwa użytkownika<input id="l-user" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+  <label>Hasło<input id="l-pass" type="password" autocomplete="current-password" required></label>
+  <label id="l-pass2-wrap" hidden>Powtórz hasło<input id="l-pass2" type="password" autocomplete="new-password"></label>
+  <button type="submit" id="l-btn">Zaloguj</button>
+  <button type="button" class="ghost" id="l-mode">Pierwsze logowanie? Ustaw hasło</button>
+  <div id="l-msg" role="alert"></div>
+</form></div>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Nasze Mini Lotto</h1>
+      <div id="heroNums"><div class="balls"></div></div>
+      <div class="next" id="next">Losowania codziennie o 22:00</div>
+      <div class="last" id="lastDraw"></div>
+    </div>
+    <div class="money" aria-live="polite">
+      <div style="font-size:15px;opacity:.9">Wolne środki na grę</div>
+      <div class="big" id="free">—</div>
+      <div id="lasts" style="margin-top:6px;opacity:.95"></div>
+      <dl>
+        <div><dt>Saldo po losowaniach</dt><dd id="saldo">—</dd></div>
+        <div><dt>Zarezerwowane na kupon</dt><dd id="res">—</dd></div>
+        <div><dt>Wydane na losowania</dt><dd id="spent">—</dd></div>
+        <div><dt>Wygrane łącznie</dt><dd id="won">—</dd></div>
+      </dl>
+    </div>
+  </div>
+</header>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;padding-block:8px;white-space:nowrap}
+nav a{flex:none;padding:10px 14px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:500}
+nav a:hover{background:var(--card)}
+.alert{margin:22px 0 0;padding:18px 20px;border-radius:18px;background:var(--warn);border-inline-start:8px solid var(--hit);font-size:17px}
+.alert.bad{border-color:var(--red)}.alert.ok{background:var(--card);border-color:var(--line)}
+.alert b{font-weight:700}
+#status{margin-top:10px;font-size:14px;color:var(--mut);min-height:20px}
+</style>
+<nav><div class="wrap scroll">
+  <a href="#losowania">Losowania</a><a href="#budzet">Budżet</a><a href="#kupony">Kupony</a><a href="#historia">Lata 2020–27</a><a href="#ustawienia">Ustawienia</a><button class="ghost" id="logout" hidden>Wyloguj</button>
+</div></nav>
+
+<main class="wrap">
+  <div id="alert"></div>
+  <div id="status" role="status"></div>
+
+<style>
+section{padding:40px 0 8px}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.draws{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.draw{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1.1fr) auto;gap:10px 18px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line)}
+.draw .dd b{display:block;font-size:17px}.draw .dd small{color:var(--mut)}
+.draw.won{background:var(--winbg);border-inline-start:6px solid var(--win);padding-inline-start:10px}.won .b.hit,.wrow .b.hit{background:var(--win);color:#fff}
+.wrow td{background:var(--winbg)}.wtag{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--win);color:#fff;font-weight:700;font-size:14px}
+.info{list-style:none;margin:0;padding:0;font-size:15px}.info .w{font-weight:700;color:var(--win)}
+.draw button{min-height:40px;padding:0 14px;font-size:15px}
+.draw .src{font-size:13px;color:var(--mut)}
+@media(max-width:700px){.draw{grid-template-columns:minmax(0,1fr) auto}.draw .balls,.draw .info{grid-column:1/-1}.draw .b{width:38px;height:38px}}
+.editor{margin-top:18px;padding:20px;border-radius:18px;background:var(--card);display:grid;gap:14px}
+.editor .row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.rules{font-size:14px;color:var(--mut);margin-top:16px;max-width:70ch}
+</style>
+<section id="losowania">
+  <div class="head">
+    <div><h2>Losowania na kuponie</h2><div class="mut" id="couponInfo">Brak kuponu</div></div>
+    <button id="fetchBtn" class="ghost">Odśwież wyniki</button>
+  </div>
+  <ul class="draws" id="draws"></ul>
+  <div class="editor" id="editor" hidden>
+    <h3>Wynik losowania <span id="e-label"></span></h3>
+    <input type="hidden" id="e-date">
+    <label>Wylosowane liczby (5 liczb od 1 do 42, oddzielone spacją)<input id="e-nums" inputmode="numeric" placeholder="np. 4 11 23 30 41"></label>
+    <div class="row">
+      <label>Wygrana za 3 trafienia (zł)<input id="e-p3" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label>Za 4 trafienia (zł)<input id="e-p4" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label>Za 5 trafień (zł)<input id="e-p5" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    </div>
+    <div class="btns"><button id="e-save">Zapisz wynik</button><button class="ghost" id="e-cancel">Anuluj</button><button class="ghost" id="e-del">Usuń wynik</button></div>
+    <div id="e-msg" class="mut"></div>
+  </div>
+  <p class="rules">Zasady Mini Lotto: typujecie 5 z 42 liczb, losowanie codziennie o 22:00. Zakład wygrywa przy 3, 4 lub 5 trafieniach. Kwoty wygranych zmieniają się z losowania na losowanie (pula jest dzielona między zwycięzców), więc aplikacja zapisuje je osobno dla każdego losowania. Wyniki dopisuje co wieczór automat na GitHubie (zwykle między 22:40 a 23:45); zawsze możecie je wpisać lub poprawić ręcznie.</p>
+</section>
+
+<style>
+.grid2{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
+.panel{padding:20px;border-radius:18px;background:var(--card);display:grid;gap:14px}
+.panel h3{font-size:20px}
+.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.who{display:grid;gap:14px}
+.bar{height:14px;border-radius:999px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+.who .top{display:flex;justify-content:space-between;gap:10px;font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:500}
+td.num,th.num{text-align:end;white-space:nowrap}.plus{font-weight:700;color:var(--win)}
+td button{min-height:36px;padding:0 12px;font-size:14px}
+</style>
+<section id="budzet">
+  <div class="head"><h2>Budżet gry</h2><div class="mut">Wpłaty wpisujecie ręcznie, koszt losowania schodzi z salda codziennie o 22:00.</div></div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Dodaj wpłatę</h3>
+      <div class="form">
+        <label>Kto<select id="d-who"></select></label>
+        <label>Kwota (zł)<input id="d-amt" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="20,00"></label>
+        <label>Data<input id="d-date" type="date"></label>
+        <label>Rodzaj<select id="d-kind"><option value="in">Wpłata do budżetu</option><option value="out">Wypłata z budżetu</option></select></label>
+        <label style="grid-column:1/-1">Notatka (opcjonalnie)<input id="d-note" maxlength="80" placeholder="np. przelew na BLIK"></label>
+      </div>
+      <div class="btns"><button id="d-add">Zapisz</button></div>
+      <div id="d-msg" class="mut"></div>
+    </div>
+    <div class="panel">
+      <h3>Kto ile wpłacił</h3>
+      <div class="who" id="who"></div>
+    </div>
+  </div>
+  <h3 style="margin:28px 0 8px;font-size:20px">Ruchy w budżecie</h3>
+  <div class="scroll"><table class="stack" id="ledger"><thead><tr><th>Data</th><th>Co</th><th class="num">Kwota</th><th class="num">Saldo</th><th></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="kupony">
+  <div class="head"><h2>Kupony</h2><div class="mut">Każdy kupon to Wasze zakłady na kolejne losowania.</div></div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Nowy kupon</h3>
+      <div class="form">
+        <label>Pierwsze losowanie<input id="k-start" type="date"></label>
+        <label>Liczba losowań<input id="k-count" type="number" min="1" max="30" step="1" inputmode="numeric"></label>
+      </div>
+      <div id="k-preview" class="mut"></div>
+      <div class="btns"><button id="k-add">Dodaj kupon</button></div>
+      <div id="k-msg" class="mut"></div>
+    </div>
+    <div class="panel">
+      <h3>Wygrane</h3>
+      <div id="wins" class="mut">Jeszcze bez wygranych.</div>
+    </div>
+  </div>
+  <h3 style="margin:28px 0 8px;font-size:20px">Historia kuponów</h3>
+  <div id="history"></div>
+</section>
+
+<style>
+.pick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:460px}
+.pick button{min-height:44px;padding:0;border-radius:50%;aspect-ratio:1;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}
+.pick button[aria-pressed=true]{background:var(--hit);border-color:var(--hit);color:#1d1714}
+.bet{display:grid;gap:10px;padding:16px 0;border-bottom:1px solid var(--line)}
+.bet .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+</style>
+<style>
+.yhead{background:var(--card);border-radius:22px;padding:22px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));align-items:end}
+.yhead .k{font-size:14px;color:var(--mut)}.yhead .v{font-size:28px;font-weight:800;line-height:1.1}
+.yhead .big .v{font-size:clamp(40px,7vw,58px);color:var(--red)}
+.mon{display:grid;gap:6px;margin-top:8px}
+.mon .r{display:grid;grid-template-columns:44px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:14px}
+.mon .bars{display:grid;gap:3px}.mon .bars i{display:block;height:10px;border-radius:6px;background:var(--red);min-width:2px}.mon .bars i.w{background:var(--hit)}
+.mon .r span:last-child{text-align:end;white-space:nowrap}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--mut);flex-wrap:wrap}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.btns button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mini .b{width:30px;height:30px;font-size:13px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.13),0 0 0 1px rgba(0,0,0,.08)}.mini .balls{gap:4px}
+</style>
+<section id="historia">
+  <div class="head"><div><h2 id="y-title">Poprzednie lata z Waszymi liczbami</h2><div class="mut" id="y-sub">Symulacja: obecne liczby z ustawień sprawdzone na każdym losowaniu wybranego okresu. Nie zmienia prawdziwego budżetu.</div></div>
+  <div class="btns" role="group" aria-label="Wybierz rok"><button class="ghost" data-year="2020">2020</button><button class="ghost" data-year="2021">2021</button><button class="ghost" data-year="2022">2022</button><button class="ghost" data-year="2023">2023</button><button class="ghost" data-year="2024">2024</button><button class="ghost" data-year="2025">2025</button><button class="ghost" data-year="2026">2026</button><button class="ghost" data-year="2027">2027</button><button class="ghost" data-year="all">Wszystkie lata</button></div></div>
+  <div id="y-body" class="mut">Wczytuję bazę losowań 2026…</div>
+</section>
+
+<section id="ustawienia">
+  <div class="head"><h2>Ustawienia</h2><div class="mut">Wspólne dla Was obojga.</div></div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Gracze i koszty</h3>
+      <div class="form">
+        <label>Gracz 1<input id="s-p1" maxlength="24"></label>
+        <label>Gracz 2<input id="s-p2" maxlength="24"></label>
+        <label>Cena zakładu (zł)<input id="s-price" type="number" min="0.5" step="0.01" inputmode="decimal"></label>
+        <label>Losowań na kupon<input id="s-per" type="number" min="1" max="30" step="1" inputmode="numeric"></label>
+        <label style="grid-column:1/-1">Przypomnij, gdy na kuponie zostanie losowań<input id="s-rem" type="number" min="0" max="30" step="1" inputmode="numeric"></label>
+        <label style="grid-column:1/-1;display:flex;gap:12px;align-items:center;color:var(--ink);font-size:16px"><input id="s-auto" type="checkbox" style="width:24px;min-height:24px;accent-color:var(--red)">Gramy codziennie — sam dodawaj kolejny kupon, gdy poprzedni się kończy</label>
+      </div>
+      <p class="mut" style="margin:0;font-size:14px">Mini Lotto: 2,00 zł za zakład. Zmieńcie cenę, jeśli Totalizator ją zmieni.</p>
+      <p id="s-year" style="margin:0;font-size:15px"></p>
+    </div>
+    <div class="panel">
+      <h3>Nasze liczby</h3>
+      <div id="bets"></div>
+      <div class="btns"><button class="ghost" id="s-addbet">Dodaj kolejny zakład</button></div>
+    </div>
+  </div>
+  <div class="btns" style="margin:20px 0 60px"><button id="s-save">Zapisz ustawienia</button><span id="s-msg" class="mut" style="align-self:center"></span></div>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const P=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=P(s);d.setDate(d.getDate()+n);return ymd(d)};
+const at22=s=>{const d=P(s);d.setHours(22,0,0,0);return d};
+const isDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
+const zl=n=>(Math.round((n||0)*100)/100).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' zł';
+const DN=['niedz.','pon.','wt.','śr.','czw.','pt.','sob.'];
+const fdate=s=>{const d=P(s);return `${DN[d.getDay()]} ${d.getDate()}.${pad(d.getMonth()+1)}`};
+const today=()=>ymd(new Date());
+const nextDraw=()=>{const t=today();return new Date()<at22(t)?t:add(t,1)};
+const hw=h=>h===1?'trafienie':(h>=2&&h<=4)?'trafienia':'trafień';
+const plural=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?b:c;
+const DEF={players:[{id:'p1',name:'Gracz 1'},{id:'p2',name:'Gracz 2'}],bets:[[],[]],price:2,perCoupon:10,remind:3,auto:true};
+
+let db=null,sample=null,cfg=null,cfgKnown=false,cfgDirty=false,edit=null,readOnly=false,fetching=false,autoDone=false,extending=false;
+let deposits=[],coupons=[],draws={};
+const ready={cfg:false,dep:false,kup:false,drw:false};
+
+const cleanNums=a=>[...new Set((Array.isArray(a)?a:[]).map(Number))].filter(n=>Number.isInteger(n)&&n>=1&&n<=42).slice(0,5).sort((x,y)=>x-y);
+const num=(v,d,min,max)=>{const n=Number(v);return Number.isFinite(n)&&n>=min&&n<=max?n:d};
+function normCfg(d){
+  const pl=Array.isArray(d?.players)?d.players:[];
+  return {
+    players:[0,1].map(i=>({id:'p'+(i+1),name:String(pl[i]?.name||DEF.players[i].name).slice(0,24)})),
+    bets:(Array.isArray(d?.bets)&&d.bets.length?d.bets:[[],[]]).slice(0,10).map(cleanNums),auto:d?.auto!==false,
+    price:num(d?.price,2,0.01,100),perCoupon:Math.round(num(d?.perCoupon,10,1,30)),remind:Math.round(num(d?.remind,3,0,30))
+  };
+}
+const C=()=>cfg||DEF;
+const fullBets=b=>b.filter(x=>x.length===5);
+function normCoupon(id,d){
+  const bets=(Array.isArray(d?.bets)?d.bets:[]).map(cleanNums).filter(b=>b.length===5);
+  if(!isDate(d?.start)||!bets.length)return null;
+  return {id,start:d.start,count:Math.round(num(d.count,10,1,30)),bets,price:num(d.price,2,0,100),created:Number(d.created)||0};
+}
+function normDraw(id,d){
+  const nums=cleanNums(d?.numbers);if(!isDate(id)||nums.length!==5)return null;
+  const pr={};for(const h of['3','4','5']){const v=d?.prizes?.[h];pr[h]=typeof v==='number'&&v>=0?v:null}
+  return {date:id,numbers:nums,prizes:pr,by:d?.by==='manual'?'manual':'auto',source:typeof d?.source==='string'&&d.source.startsWith('https://')?d.source:''};
+}
+const dates=k=>Array.from({length:k.count},(_,i)=>add(k.start,i));
+const lastDate=k=>add(k.start,k.count-1);
+
+function calc(){
+  const now=new Date(),c=C();let dep=0,out=0,spent=0,res=0,won=0,waiting=0;const per={p1:0,p2:0},wins=[],cost={},future=new Set();
+  for(const d of deposits){if(d.kind==='out')out+=d.amount;else{dep+=d.amount;per[d.player]=(per[d.player]||0)+d.amount}}
+  for(const k of coupons){const kc=k.bets.length*k.price;
+    for(const dt of dates(k)){
+      if(now>=at22(dt)){spent+=kc;cost[dt]=(cost[dt]||0)+kc}else{res+=kc;future.add(dt)}
+      const r=draws[dt];if(!r)continue;
+      k.bets.forEach((b,bi)=>{const h=b.filter(n=>r.numbers.includes(n)).length;if(h<3)return;const v=r.prizes[h];if(v!=null)won+=v;else waiting++;wins.push({date:dt,bet:bi,n:k.bets.length,hits:h,prize:v})});
+    }}
+  const perDraw=fullBets(c.bets).length*c.price,saldo=dep-out+won-spent,free=saldo-res;
+  return {dep,out,spent,res,won,waiting,saldo,free,per,wins,cost,future:[...future].sort(),perDraw,next:perDraw*c.perCoupon};
+}
+
+function status(t){$('status').textContent=t||''}
+
+function renderHero(s){
+  const c=C(),fb=fullBets(c.bets);
+  $('heroNums').innerHTML=fb.length?fb.map(b=>`<div class="balls">${b.map(n=>`<span class="b">${n}</span>`).join('')}</div>`).join(''):`<p style="margin:18px 0 0;font-size:18px">Ustawcie swoje liczby w <a href="#ustawienia">ustawieniach</a>.</p>`;
+  $('free').textContent=zl(s.free);$('saldo').textContent=zl(s.saldo);$('res').textContent=zl(s.res);$('spent').textContent=zl(s.spent);
+  $('won').textContent=zl(s.won)+(s.waiting?` +${s.waiting} ${plural(s.waiting,'czeka','czekają','czeka')}`:'');
+  $('lasts').textContent=s.perDraw?`Starczy na ${Math.max(0,Math.floor((s.free+1e-9)/s.perDraw))} kolejnych losowań po ${zl(s.perDraw)}`:'';
+  const known=Object.keys(draws).sort();const ld=known[known.length-1];
+  if(ld){const r=draws[ld],mine=new Set(fb.flat());$('lastDraw').innerHTML=`Ostatni wynik, ${esc(fdate(ld))}:<div class="balls">${r.numbers.map(n=>`<span class="b ${mine.has(n)?'hit':''}">${n}</span>`).join('')}</div>`}
+  else $('lastDraw').textContent='';
+  tick();
+}
+function tick(){
+  const nd=nextDraw(),ms=at22(nd)-new Date(),h=Math.floor(ms/36e5),m=Math.floor(ms%36e5/6e4);
+  const covered=coupons.some(k=>dates(k).includes(nd));
+  $('next').innerHTML=`Następne losowanie: <b>${nd===today()?'dziś':'jutro'}, 22:00</b> · za ${h?h+' godz. ':''}${m} min${coupons.length?(covered?' · jesteście w grze':' · <b>brak kuponu na to losowanie</b>'):''}`;
+}
+
+function renderAlert(s){
+  const el=$('alert');if(!cfgKnown||!s.perDraw){el.innerHTML='';return}
+  const c=C(),rem=s.future.length,short=s.next-s.free,half=Math.max(0,short)/2;
+  const endTxt=rem?`Bieżący kupon: ${rem} ${plural(rem,'losowanie','losowania','losowań')} do końca (ostatnie ${esc(fdate(s.future[rem-1]))}). `:'Nie macie kuponu na kolejne losowania. ';
+  if(s.free<0){el.innerHTML=`<div class="alert bad"><b>Budżet jest na minusie o ${zl(-s.free)}.</b> ${endTxt}Na pokrycie i kolejny kupon (${c.perCoupon} losowań) potrzeba ${zl(short)} — po <b>${zl(half)}</b> na osobę.</div>`;return}
+  if(short>0.004){const urgent=rem<=c.remind;
+    el.innerHTML=`<div class="alert ${urgent?'bad':''}"><b>${urgent?'Kończą się środki!':'Uwaga na budżet.'}</b> ${endTxt}Na kolejny kupon (${c.perCoupon} losowań = ${zl(s.next)}) brakuje <b>${zl(short)}</b> — po <b>${zl(half)}</b> na osobę.</div>`;return}
+  el.innerHTML=`<div class="alert ok">Środki wystarczą na kolejny kupon (${zl(s.next)}). ${endTxt}</div>`;
+}
+
+function drawRow(dt,k){
+  const r=draws[dt],now=new Date(),t=at22(dt),mine=new Set(k.bets.flat());let state='Wynik',balls='<span class="mut">—</span>',info='',won=false;
+  if(r){balls=r.numbers.map(n=>`<span class="b ${mine.has(n)?'hit':''}">${n}</span>`).join('');
+    info=k.bets.map((b,i)=>{const h=b.filter(n=>r.numbers.includes(n)).length,p=r.prizes[h];if(h>=3)won=true;
+      return `<li>${k.bets.length>1?`Zakład ${i+1}: `:''}${h} ${hw(h)}${h>=3?` — <span class="w">${p!=null?'wygrana '+zl(p):'wygrana, kwota czeka na wynik'}</span>`:''}</li>`}).join('')
+      +`<li class="src">${r.by==='manual'?'wpisane ręcznie':r.source?`<a href="${esc(r.source)}" target="_blank" rel="noopener">źródło wyniku</a>`:'pobrane z sieci'}</li>`;
+  }else if(now<t)state=dt===today()?'Dziś o 22:00':'Czeka na losowanie';
+  else state='Czeka na wynik';
+  return `<li class="draw${won?' won':''}"><div class="dd"><b>${esc(fdate(dt))}</b><small>${state}</small></div><div class="balls">${balls}</div><ul class="info">${info}</ul><button class="ghost" data-ed="${dt}">${r?'Popraw':'Wpisz'}</button></li>`;
+}
+function activeCoupon(){
+  const now=new Date(),srt=[...coupons].sort((a,b)=>a.start<b.start?-1:1);
+  return srt.find(k=>now<at22(lastDate(k)))||srt[srt.length-1]||null;
+}
+function renderDraws(){
+  const k=activeCoupon();
+  if(!k){$('draws').innerHTML='';$('couponInfo').innerHTML=cfgKnown?'Brak kuponu. Dodajcie go w sekcji <a href="#kupony">Kupony</a>.':'Wczytuję…';return}
+  const done=dates(k).filter(d=>new Date()>=at22(d)).length;
+  $('couponInfo').textContent=`${fdate(k.start)} – ${fdate(lastDate(k))} · ${k.bets.length} ${plural(k.bets.length,'zakład','zakłady','zakładów')} · koszt ${zl(k.bets.length*k.price*k.count)} · rozegrane ${done} z ${k.count}${C().auto?' · kolejny kupon doda się sam':''}`;
+  $('draws').innerHTML=dates(k).map(d=>drawRow(d,k)).join('');
+}
+
+function renderBudget(s){
+  const c=C(),tot=s.dep||1;
+  $('who').innerHTML=c.players.map(p=>{const v=s.per[p.id]||0;return `<div><div class="top"><span>${esc(p.name)}</span><span>${zl(v)}</span></div><div class="bar"><i style="width:${(v/tot*100).toFixed(1)}%"></i></div></div>`}).join('')
+   +`<div class="mut" style="font-size:15px">Razem wpłacone ${zl(s.dep)}${s.out?`, wypłacone ${zl(s.out)}`:''}. ${(()=>{const a=s.per.p1||0,b=s.per.p2||0,d=Math.abs(a-b);return d>0.004?`${esc(c.players[a>b?0:1].name)} wpłacił(a) o ${zl(d)} więcej.`:'Wpłaty są równe.'})()}</div>`;
+  const ent=[];
+  for(const d of deposits)ent.push({date:d.date,what:`${d.kind==='out'?'Wypłata':'Wpłata'} · ${esc(c.players.find(p=>p.id===d.player)?.name||'—')}${d.note?` · ${esc(d.note)}`:''}`,amt:d.kind==='out'?-d.amount:d.amount,id:d.id,o:0});
+  for(const[dt,v]of Object.entries(s.cost))ent.push({date:dt,what:'Koszt losowania',amt:-v,o:1});
+  const wm={};for(const w of s.wins)if(w.prize!=null)wm[w.date]=(wm[w.date]||0)+w.prize;
+  for(const[dt,v]of Object.entries(wm))ent.push({date:dt,what:'Wygrana',amt:v,o:2});
+  ent.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.o-b.o);let bal=0;for(const e of ent){bal+=e.amt;e.bal=bal}
+  const rows=ent.reverse().slice(0,60);
+  $('ledger').tBodies[0].innerHTML=rows.length?rows.map(e=>`<tr><td>${esc(fdate(e.date))}</td><td>${e.what}</td><td class="num ${e.amt>0?'plus':''}">${e.amt>0?'+':''}${zl(e.amt)}</td><td class="num">${zl(e.bal)}</td><td>${e.id?`<button class="ghost" data-deldep="${esc(e.id)}">Usuń</button>`:''}</td></tr>`).join(''):`<tr><td colspan="5" class="mut">Brak ruchów. Dodajcie pierwszą wpłatę.</td></tr>`;
+}
+
+function renderCoupons(s){
+  const ws=[...s.wins].sort((a,b)=>a.date<b.date?1:-1);
+  $('wins').innerHTML=ws.length?`<table><tbody>${ws.slice(0,30).map(w=>`<tr class="wrow"><td>${esc(fdate(w.date))}</td><td>${w.hits} ${hw(w.hits)}${w.n>1?` · zakład ${w.bet+1}`:''}</td><td class="num plus">${w.prize!=null?zl(w.prize):'kwota czeka'}</td></tr>`).join('')}</tbody></table><div style="margin-top:8px">Razem: <b>${zl(s.won)}</b></div>`:'Jeszcze bez wygranych.';
+  const srt=[...coupons].sort((a,b)=>a.start<b.start?1:-1);
+  $('history').innerHTML=srt.length?srt.map(k=>{const w=s.wins.filter(x=>dates(k).includes(x.date)&&x.prize!=null).reduce((a,x)=>a+x.prize,0);
+    return `<details class="panel" style="margin-bottom:10px"><summary style="cursor:pointer;font-weight:500">${esc(fdate(k.start))} – ${esc(fdate(lastDate(k)))} · koszt ${zl(k.bets.length*k.price*k.count)} · ${w>0?`<span class="wtag">wygrane ${zl(w)}</span>`:'wygrane '+zl(0)}</summary><ul class="draws">${dates(k).map(d=>drawRow(d,k)).join('')}</ul><div class="btns" style="margin-top:12px"><button class="ghost" data-delk="${esc(k.id)}">Usuń kupon</button></div></details>`}).join(''):'<p class="mut">Brak kuponów.</p>';
+  kupPreview();
+}
+function kupDefaults(force){
+  const st=$('k-start'),ct=$('k-count');
+  if(force||!st.dataset.touched){const now=new Date(),ends=coupons.map(lastDate).filter(d=>now<at22(d)).sort();st.value=ends.length?add(ends[ends.length-1],1):nextDraw()}
+  if(force||!ct.dataset.touched)ct.value=C().perCoupon;
+  kupPreview();
+}
+function kupPreview(){
+  const c=C(),b=fullBets(c.bets).length,n=Math.round(num($('k-count').value,0,0,30));const s=calc();
+  if(!b){$('k-preview').textContent='Najpierw ustawcie liczby (5 liczb na zakład).';return}
+  const cost=b*c.price*n;$('k-preview').innerHTML=`${b} ${plural(b,'zakład','zakłady','zakładów')} × ${zl(c.price)} × ${n} losowań = <b>${zl(cost)}</b>. Wolne środki: ${zl(s.free)}${s.free<cost?` — <b>zabraknie ${zl(cost-s.free)}</b>`:''}.`;
+}
+
+function renderPicker(){
+  $('bets').innerHTML=edit.bets.map((b,i)=>`<div class="bet"><div class="top"><b>Zakład ${i+1}</b><span class="mut">${b.length}/5${b.length?': '+b.join(', '):''}</span>${edit.bets.length>1?`<button class="ghost" data-rmbet="${i}" style="min-height:36px">Usuń</button>`:''}</div><div class="pick" role="group" aria-label="Liczby zakładu ${i+1}">${Array.from({length:42},(_,j)=>j+1).map(n=>`<button type="button" data-bet="${i}" data-n="${n}" aria-pressed="${b.includes(n)}">${n}</button>`).join('')}</div></div>`).join('');
+  $('s-addbet').disabled=edit.bets.length>=10;
+}
+function fillSettings(){
+  const c=C();edit={bets:c.bets.map(b=>[...b])};
+  $('s-p1').value=c.players[0].name;$('s-p2').value=c.players[1].name;$('s-price').value=c.price;$('s-per').value=c.perCoupon;$('s-rem').value=c.remind;$('s-auto').checked=c.auto;
+  renderPicker();
+  const sel=$('d-who'),v=sel.value;sel.innerHTML=c.players.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');if(v)sel.value=v;
+}
+
+function renderAll(){
+  const s=calc();renderHero(s);renderAlert(s);renderDraws();renderBudget(s);renderCoupons(s);
+  $('s-year').innerHTML=s.perDraw?`Codzienna gra kosztuje <b>${zl(s.perDraw)}</b> dziennie, ${zl(s.perDraw*30)} miesięcznie i <b>${zl(s.perDraw*365)}</b> rocznie (po ${zl(s.perDraw*365/2)} na osobę).`:'';
+  $('fetchBtn').hidden=!coupons.length;$('fetchBtn').disabled=fetching;
+}
+
+function noWrite(e,el){
+  if(e?.code==='invalid_argument'){readOnly=true;el.textContent='Twoje konto nie ma dostępu do zapisu. Sprawdź, czy Twoja nazwa użytkownika jest w regułach Firestore (firestore.rules).'}
+  else if(e?.code==='quota_exceeded')el.textContent='Baza jest pełna — usuńcie stare kupony lub wpłaty.';
+  else el.textContent='Nie udało się zapisać. Spróbujcie ponownie.';
+}
+
+/* --- baza 2026 --- */
+const STAT=['2020','2021','2022','2023','2024','2025','2026'],YRS=[...STAT,'2027'],LIVE='2026-12-31';let YD={},Y=null,ySel=today()>='2027-01-02'?'2027':'2026',yAllOpen=false;
+function yearData(y){
+  const out=[...(YD[y]||[])],have=new Set(out.map(x=>x.d)),now=new Date();
+  if(y>=LIVE.slice(0,4)){let d=LIVE>y+'-01-01'?LIVE:y+'-01-01';while(d<=y+'-12-31'&&now>=at22(d)){if(!have.has(d)){const r=draws[d];out.push(r?{d,n:r.numbers,p:r.prizes,live:1}:{d,n:null,p:{},live:1})}d=add(d,1)}}
+  return out.sort((a,b)=>a.d<b.d?-1:1);
+}
+const MN=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
+function renderYear(){
+  const box=$('y-body');document.querySelectorAll('[data-year]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.year===ySel)));
+  const yrs=ySel==='all'?YRS:[ySel],isLive=ySel==='2027';if(yrs.some(y=>STAT.includes(y)&&!YD[y])){if(Object.keys(YD).length)box.textContent='Wczytuję bazę losowań…';return}
+  Y=yrs.flatMap(yearData);const label=ySel==='all'?`2020–${Y.length?Y[Y.length-1].d.slice(0,4):'2026'}`:ySel;
+  if(!Y.length){$('y-title').textContent='2027 na bieżąco';$('y-sub').textContent='Tu będzie Wasz prawdziwy rok 2027.';box.className='mut';box.innerHTML='<p>Pierwsze losowanie roku jest 1 stycznia 2027 o 22:00. Od tego dnia każde losowanie zapisze się tu samo: automat na GitHubie dopisuje wynik co wieczór.</p>';return}
+  const first=Y[0].d,last=Y[Y.length-1].d,pend=Y.filter(x=>!x.n).length;
+  $('y-sub').textContent=isLive?`Na bieżąco: Wasze liczby na każdym losowaniu od ${fdate(first)}.${first.slice(0,4)} do ${fdate(last)}.${last.slice(0,4)}. Wyniki dopisuje co wieczór automat na GitHubie.`:`Symulacja: obecne liczby z ustawień sprawdzone na każdym losowaniu od ${fdate(first)}.${first.slice(0,4)} do ${fdate(last)}.${last.slice(0,4)}. Nie zmienia prawdziwego budżetu.`;
+  const c=C(),bets=fullBets(c.bets);
+  if(!bets.length){box.innerHTML='<p>Ustawcie swoje liczby w <a href="#ustawienia">ustawieniach</a>, a pokażę, jak wypadłyby w 2026 roku.</p>';return}
+  const priceOn=d=>d<'2024-09-30'?1.5:d>='2027-01-01'?c.price:2,cost=Y.reduce((a,x)=>a+bets.length*priceOn(x.d),0),dist=bets.map(()=>[0,0,0,0,0,0]),wins=[],mk=[];const mon={};let won=0,unk=0;
+  for(const x of Y){const k=yrs.length>1?x.d.slice(0,4):x.d.slice(0,7);if(!mon[k]){mon[k]={c:0,w:0};mk.push(k)}const m=k;mon[m].c+=bets.length*priceOn(x.d);if(!x.n)continue;
+    bets.forEach((b,i)=>{const h=b.filter(n=>x.n.includes(n)).length;dist[i][h]++;if(h>=3){const p=x.p[h];if(p!=null){won+=p;mon[m].w+=p}else unk++;wins.push({d:x.d,i,h,p,n:x.n,b})}})}
+  const ml=mk.map(k=>mon[k]),bal=won-cost,max=Math.max(...ml.map(m=>Math.max(m.c,m.w)),1);
+  $('y-title').textContent=isLive?`2027 na bieżąco: wydane ${zl(cost)}, wygrane ${zl(won)}`:`${label}: wydalibyście ${zl(cost)}, wygralibyście ${zl(won)}`;
+  box.className='';
+  box.innerHTML=`<div class="yhead">
+    <div class="big"><div class="k">Bilans ${ySel==='all'?'wszystkich lat':'roku '+label}${isLive?' (do dziś)':''}</div><div class="v">${bal>0?'+':''}${zl(bal)}</div><div class="k">po ${zl(bal/2)} na osobę</div></div>
+    <div><div class="k">Koszt: ${Y.length} ${plural(Y.length,'losowanie','losowania','losowań')} × ${bets.length} ${plural(bets.length,'zakład','zakłady','zakładów')} × ${last<'2024-09-30'?'1,50 zł':first<'2024-09-30'?'1,50 zł (do 29.09.2024), potem 2,00 zł':'2,00 zł'}</div><div class="v">${zl(cost)}</div></div>
+    <div><div class="k">Wygrane (${wins.length} ${plural(wins.length,'wygrany zakład','wygrane zakłady','wygranych zakładów')})</div><div class="v">${zl(won)}</div>${unk?`<div class="k">+${unk} z nieznaną kwotą</div>`:''}${pend?`<div class="k">${pend} ${plural(pend,'losowanie czeka','losowania czekają','losowań czeka')} na wynik</div>`:''}</div>
+    <div><div class="k">Wróciło z każdej złotówki</div><div class="v">${cost?Math.round(won/cost*100):0} gr</div></div>
+  </div>
+  <div class="grid2" style="margin-top:24px">
+    <div class="panel"><h3>${yrs.length>1?'Rok po roku':'Miesiąc po miesiącu'}</h3><div class="legend"><span><i style="background:var(--red)"></i>koszt</span><span><i style="background:var(--hit)"></i>wygrane</span><span>po prawej: bilans</span></div>
+      <div class="mon">${ml.map((m,i)=>`<div class="r"><span>${yrs.length>1?mk[i]:MN[+mk[i].slice(5,7)-1]}</span><span class="bars"><i style="width:${(m.c/max*100).toFixed(1)}%"></i><i class="w" style="width:${(m.w/max*100).toFixed(1)}%"></i></span><span class="${m.w-m.c>0?'plus':''}">${zl(m.w-m.c)}</span></div>`).join('')}</div></div>
+    <div class="panel"><h3>Wygrane zakłady</h3>${wins.length?`<table class="mini"><tbody>${wins.map(w=>`<tr class="wrow"><td>${esc(fdate(w.d))}.${w.d.slice(2,4)}</td><td><div class="balls">${w.n.map(n=>`<span class="b ${w.b.includes(n)?'hit':''}">${n}</span>`).join('')}</div></td><td>${bets.length>1?`zakład ${w.i+1} · `:''}${w.h} ${hw(w.h)}</td><td class="num plus">${w.p!=null?zl(w.p):'kwota nieznana'}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Żadnej trójki w całym roku.</p>'}
+      <h3 style="margin-top:8px">Ile razy ile trafień</h3>
+      ${bets.map((b,i)=>`<div style="font-size:15px"><b>Zakład ${i+1}</b> <span class="mut">(${b.join(', ')})</span><br>${dist[i].map((v,h)=>v?`${h} ${hw(h)}: <b>${v}</b>×`:'').filter(Boolean).join(' · ')}</div>`).join('')}
+      <p class="mut" style="margin:0;font-size:14px">Dwójki w Mini Lotto nie dają wygranej.</p></div>
+  </div>
+  <details id="y-all" class="panel" style="margin-top:24px"${yAllOpen?' open':''}><summary style="cursor:pointer;font-weight:500">Wszystkie losowania ${label} (${Y.length})</summary>
+    <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" id="y-only" style="width:22px;min-height:22px;accent-color:var(--red)">Pokaż tylko wygrane losowania (co najmniej 3 trafienia)</label>
+    <div class="scroll"><table class="mini" id="y-table"><thead><tr><th>Data</th><th>Wylosowane</th>${bets.map((_,i)=>`<th class="num">Zakład ${i+1}</th>`).join('')}</tr></thead><tbody></tbody></table></div>
+  </details>
+  <p class="mut" style="font-size:14px">${Y.some(x=>x.live)?'Losowania od 31.12.2026 pochodzą z aplikacji (pobrane automatycznie albo wpisane ręcznie). ':''}${isLive?'':`Liczby z megalotto.pl (`}${isLive?'':yrs.filter(y=>STAT.includes(y)).map(y=>`<a href="https://megalotto.pl/wyniki/mini-lotto/losowania-z-roku-${y}" target="_blank" rel="noopener">${y}</a>`).join(', ')+'), '}${isLive?'':'kwoty wygranych z'} <a href="https://pewniaki.pl/wyniki/mini-lotto/2026-02-11" target="_blank" rel="noopener">pewniaki.pl</a>. Kwoty mam dla losowań, w których Wasze obecne liczby trafiły trójkę; jeśli zmienicie liczby, nowe trafienia mogą pokazać „kwota nieznana”.</p>`;
+  $('y-all').addEventListener('toggle',e=>{yAllOpen=e.target.open;if(yAllOpen)fillYearTable()});
+  $('y-only').addEventListener('change',fillYearTable);
+  if(yAllOpen)fillYearTable();
+}
+function fillYearTable(){
+  const bets=fullBets(C().bets),only=$('y-only')?.checked,mine=new Set(bets.flat());
+  $('y-table').tBodies[0].innerHTML=Y.filter(x=>!only||x.n&&bets.some(b=>b.filter(n=>x.n.includes(n)).length>=3)).map(x=>!x.n?`<tr><td>${esc(fdate(x.d))}.${x.d.slice(2,4)}</td><td class="mut">czeka na wynik</td>${bets.map(()=>'<td></td>').join('')}</tr>`:`<tr${bets.some(b=>b.filter(n=>x.n.includes(n)).length>=3)?' class="wrow"':''}><td>${esc(fdate(x.d))}.${x.d.slice(2,4)}</td><td><div class="balls">${x.n.map(n=>`<span class="b ${mine.has(n)?'hit':''}">${n}</span>`).join('')}</div></td>${bets.map(b=>{const h=b.filter(n=>x.n.includes(n)).length;return `<td class="num ${h>=3?'plus':''}">${h}</td>`}).join('')}</tr>`).join('');
+}
+for(const y of STAT)fetch(`wyniki-${y}.json`).then(r=>r.json()).then(a=>{YD[y]=(Array.isArray(a)?a:[]).map(x=>{const n=cleanNums(x?.n),p={};for(const h of[3,4,5]){const v=x?.['p'+h];p[h]=typeof v==='number'&&v>=0?v:null}return isDate(x?.d)&&n.length===5?{d:x.d,n,p}:null}).filter(Boolean).sort((a,b)=>a.d<b.d?-1:1);renderYear()}).catch(()=>{$('y-body').textContent=`Nie udało się wczytać bazy losowań ${y}.`});
+
+/* --- wyniki z sieci --- */
+function pending(){
+  const now=Date.now(),out=new Set();
+  for(const k of coupons)for(const dt of dates(k)){
+    if(now<at22(dt).getTime()+20*6e4)continue;const r=draws[dt];
+    if(!r)out.add(dt);
+    else if(r.by!=='manual'&&k.bets.some(b=>{const h=b.filter(n=>r.numbers.includes(n)).length;return h>=3&&r.prizes[h]==null}))out.add(dt);
+  }
+  return [...out].sort().slice(0,10);
+}
+async function fetchResults(auto){
+  const want=pending();
+  if(fetching||!sample||!db)return;
+  if(!want.length){if(!auto)status('Wszystkie rozegrane losowania mają już wyniki.');return}
+  fetching=true;$('fetchBtn').disabled=true;status(`Szukam wyników Mini Lotto: ${want.map(fdate).join(', ')}…`);
+  try{localStorage.setItem('ml-last-try',String(Date.now()))}catch(e){}
+  const prompt=`Find the official results of the Polish lottery game "Mini Lotto" (Totalizator Sportowy; 5 numbers drawn from 1 to 42, daily draw at 22:00 Polish time) for these draw dates: ${want.join(', ')}.
+For each date give the 5 drawn numbers and, if published, the prize in PLN paid per single winning bet for 5 matches (I stopień), 4 matches (II stopień) and 3 matches (III stopień).
+Prefer lotto.pl or reliable Polish news sites. Never guess: leave out any date you cannot confirm, and use null for a prize you cannot confirm.
+Answer only with JSON: {"draws":[{"date":"YYYY-MM-DD","numbers":[n,n,n,n,n],"prizes":{"5":number|null,"4":number|null,"3":number|null},"source":"https://..."}]}`;
+  let n=0;
+  try{
+    const v=await sample.json(prompt,{webSearch:true,modelTier:'default'});
+    const list=Array.isArray(v?.draws)?v.draws:[];
+    for(const x of list){
+      const dt=String(x?.date||'');if(!want.includes(dt))continue;
+      const nums=cleanNums(x.numbers);if(nums.length!==5)continue;
+      const ex=draws[dt];if(ex?.by==='manual')continue;
+      const pr={};for(const h of['3','4','5']){const raw=x?.prizes?.[h],p=Number(raw);pr[h]=raw!=null&&raw!==''&&Number.isFinite(p)&&p>=0&&p<5e6?Math.round(p*100)/100:null;
+        if(pr[h]==null&&ex&&ex.numbers.join()===nums.join())pr[h]=ex.prizes[h]}
+      if(ex&&ex.numbers.join()===nums.join()&&['3','4','5'].every(h=>pr[h]===ex.prizes[h]))continue;
+      const src=typeof x.source==='string'&&x.source.startsWith('https://')?x.source.slice(0,400):'';
+      try{await db.doc('draws/'+dt).set({numbers:nums,prizes:pr,source:src,by:'auto',at:Date.now()});n++}catch(e){noWrite(e,$('status'));break}
+    }
+    if(!readOnly)status(n?`Zaktualizowano ${n} ${plural(n,'losowanie','losowania','losowań')}.`:'Nowych wyników jeszcze nie znalazłem. Spróbuję przy następnym otwarciu albo wpiszcie je ręcznie.');
+  }catch(e){
+    if(e?.code==='not_granted'){sample=null;status('Pobieranie wyników jest wyłączone — wpisujcie je ręcznie przyciskiem „Wpisz”.')}
+    else if(e?.code==='rate_limited')status('Za dużo zapytań — spróbujcie za kilka minut.');
+    else status('Nie udało się pobrać wyników. Możecie wpisać je ręcznie.');
+  }finally{fetching=false;renderAll()}
+  return n;
+}
+async function autoExtend(){
+  if(extending||readOnly||!db||!cfg||!cfg.auto||!ready.kup||!ready.cfg)return;
+  const bets=fullBets(cfg.bets);if(!bets.length)return;
+  const nd=nextDraw();if(coupons.some(k=>dates(k).includes(nd)))return;
+  const ends=coupons.map(lastDate).sort();let st=ends.length&&ends[ends.length-1]<nd?add(ends[ends.length-1],1):nd;
+  extending=true;let n=0;
+  try{while(st<=nd&&n<40){await db.doc('coupons/auto-'+st).set({start:st,count:cfg.perCoupon,bets,price:cfg.price,created:Date.now(),auto:true});st=add(st,cfg.perCoupon);n++}
+    if(n)status(`Dodano automatycznie ${n} ${plural(n,'kupon','kupony','kuponów')} na kolejne losowania.`)}
+  catch(e){noWrite(e,$('status'))}finally{extending=false}
+}
+function maybeAuto(){
+  if(autoDone||!sample||!ready.kup||!ready.drw||!pending().length)return;
+  let last=0;try{last=Number(localStorage.getItem('ml-last-try'))||0}catch(e){}
+  if(Date.now()-last<30*6e4)return;
+  autoDone=true;(async()=>{for(let i=0;i<4;i++){const n=await fetchResults(true);if(!n||!pending().length)break;await new Promise(r=>setTimeout(r,2000))}})();
+}
+
+/* --- zdarzenia --- */
+document.addEventListener('click',async ev=>{
+  const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.ed){openEditor(t.dataset.ed);return}
+  if(t.dataset.year){ySel=t.dataset.year;renderYear();return}
+  if(t.dataset.bet!=null){const b=edit.bets[+t.dataset.bet],n=+t.dataset.n,i=b.indexOf(n);if(i>=0)b.splice(i,1);else if(b.length<5){b.push(n);b.sort((x,y)=>x-y)}else{$('s-msg').textContent='Zakład ma już 5 liczb — najpierw odznacz którąś.';return}
+    cfgDirty=true;$('s-msg').textContent='Niezapisane zmiany';renderPicker();document.querySelector(`[data-bet="${t.dataset.bet}"][data-n="${n}"]`)?.focus();return}
+  if(t.dataset.rmbet!=null){edit.bets.splice(+t.dataset.rmbet,1);cfgDirty=true;renderPicker();return}
+  for(const[key,path]of[['deldep','deposits/'],['delk','coupons/']]){
+    if(t.dataset[key]){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Na pewno?';setTimeout(()=>{t.dataset.sure='';t.textContent=key==='delk'?'Usuń kupon':'Usuń'},4000);return}
+      try{await db.doc(path+t.dataset[key]).delete()}catch(e){noWrite(e,$('status'))}return}
+  }
+});
+$('fetchBtn').addEventListener('click',()=>loadLive(true));
+$('s-addbet').addEventListener('click',()=>{if(edit.bets.length<10){edit.bets.push([]);cfgDirty=true;renderPicker()}});
+['s-p1','s-p2','s-price','s-per','s-rem','s-auto'].forEach(i=>$(i).addEventListener('input',()=>{cfgDirty=true;$('s-msg').textContent='Niezapisane zmiany'}));
+$('s-save').addEventListener('click',async()=>{
+  const m=$('s-msg');if(!db){m.textContent='Zaloguj się, żeby zapisywać.';return}if(!cfgKnown){m.textContent='Poczekaj, wczytuję zapisane ustawienia…';return}
+  const bets=edit.bets.filter(b=>b.length);if(bets.some(b=>b.length!==5)){m.textContent='Każdy zakład musi mieć dokładnie 5 liczb.';return}
+  if(!bets.length){m.textContent='Wybierzcie 5 liczb.';return}
+  const body={players:[{id:'p1',name:$('s-p1').value.trim()||'Gracz 1'},{id:'p2',name:$('s-p2').value.trim()||'Gracz 2'}],bets,price:num($('s-price').value,2,0.01,100),perCoupon:Math.round(num($('s-per').value,10,1,30)),remind:Math.round(num($('s-rem').value,3,0,30)),auto:$('s-auto').checked};
+  m.textContent='Zapisuję…';try{await db.doc('config/main').set(body);cfgDirty=false;m.textContent='Zapisano.'}catch(e){noWrite(e,m)}
+});
+$('d-add').addEventListener('click',async()=>{
+  const m=$('d-msg'),amt=Math.round(num($('d-amt').value,0,0,1e6)*100)/100,dt=$('d-date').value||today();
+  if(!db){m.textContent='Zaloguj się, żeby zapisywać.';return}if(!amt){m.textContent='Wpisz kwotę większą od zera.';return}
+  m.textContent='Zapisuję…';
+  try{await db.collection('deposits').add({player:$('d-who').value==='p2'?'p2':'p1',amount:amt,date:isDate(dt)?dt:today(),kind:$('d-kind').value==='out'?'out':'in',note:$('d-note').value.trim().slice(0,80),at:Date.now()});
+    $('d-amt').value='';$('d-note').value='';m.textContent=`Zapisano ${zl(amt)}.`}catch(e){noWrite(e,m)}
+});
+['k-start','k-count'].forEach(i=>$(i).addEventListener('input',()=>{$(i).dataset.touched='1';kupPreview()}));
+$('k-add').addEventListener('click',async()=>{
+  const m=$('k-msg'),c=C(),bets=fullBets(c.bets),st=$('k-start').value,n=Math.round(num($('k-count').value,0,1,30));
+  if(!db){m.textContent='Zaloguj się, żeby zapisywać.';return}
+  if(!bets.length){m.textContent='Najpierw ustawcie liczby w ustawieniach.';return}
+  if(!isDate(st)||!n){m.textContent='Podaj datę pierwszego losowania i liczbę losowań (1–30).';return}
+  const mine=new Set(Array.from({length:n},(_,i)=>add(st,i))),clash=coupons.some(k=>dates(k).some(d=>mine.has(d)));
+  if(clash&&$('k-add').dataset.sure!=='1'){$('k-add').dataset.sure='1';m.textContent='Ten kupon nachodzi na inny kupon w tych samych dniach. Kliknij jeszcze raz, jeśli naprawdę gracie podwójnie.';return}
+  $('k-add').dataset.sure='';m.textContent='Zapisuję…';
+  try{await db.collection('coupons').add({start:st,count:n,bets,price:c.price,created:Date.now()});m.textContent='Kupon dodany.';delete $('k-start').dataset.touched;delete $('k-count').dataset.touched}catch(e){noWrite(e,m)}
+});
+
+function openEditor(dt){
+  const r=draws[dt];$('editor').hidden=false;$('e-date').value=dt;$('e-label').textContent=fdate(dt);
+  $('e-nums').value=r?r.numbers.join(' '):'';for(const h of['3','4','5'])$('e-p'+h).value=r&&r.prizes[h]!=null?r.prizes[h]:'';
+  $('e-del').hidden=!r;$('e-msg').textContent='';$('editor').scrollIntoView({block:'center'});$('e-nums').focus();
+}
+$('e-cancel').addEventListener('click',()=>{$('editor').hidden=true});
+$('e-save').addEventListener('click',async()=>{
+  const m=$('e-msg'),dt=$('e-date').value,raw=$('e-nums').value.split(/[^0-9]+/).filter(Boolean).map(Number),nums=cleanNums(raw);
+  if(!db||!isDate(dt))return;
+  if(raw.length!==5||nums.length!==5){m.textContent='Podaj 5 różnych liczb od 1 do 42.';return}
+  const pr={};for(const h of['3','4','5']){const v=$('e-p'+h).value;pr[h]=v===''?null:Math.round(num(v,0,0,5e6)*100)/100}
+  m.textContent='Zapisuję…';
+  try{await db.doc('draws/'+dt).set({numbers:nums,prizes:pr,source:'',by:'manual',at:Date.now()});$('editor').hidden=true}catch(e){noWrite(e,m)}
+});
+$('e-del').addEventListener('click',async()=>{
+  const b=$('e-del');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Na pewno?';return}
+  b.dataset.sure='';b.textContent='Usuń wynik';try{await db.doc('draws/'+$('e-date').value).delete();$('editor').hidden=true}catch(e){noWrite(e,$('e-msg'))}
+});
+
+/* --- wyniki z automatu GitHub (wyniki-biezace.json) --- */
+let live={},dbDraws={};
+function mergeDraws(){draws={...live,...dbDraws};renderAll();renderYear()}
+async function loadLive(manual){
+  try{
+    const url=(window.APP_CONFIG&&window.APP_CONFIG.wynikiUrl)||'wyniki-biezace.json';
+    const r=await fetch(url+(url.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+    const a=await r.json(),o={};
+    for(const x of Array.isArray(a)?a:[]){const n=cleanNums(x?.n);if(!isDate(x?.d)||n.length!==5)continue;const pr={};for(const h of['3','4','5']){const v=x['p'+h];pr[h]=typeof v==='number'&&v>=0?v:null}o[x.d]={date:x.d,numbers:n,prizes:pr,by:'auto',source:'https://pewniaki.pl/wyniki/mini-lotto/'+x.d}}
+    live=o;mergeDraws();if(manual){const k=Object.keys(o).sort();status(k.length?`Wyniki odświeżone. Ostatni zapisany: ${fdate(k[k.length-1])}.`:'Automat nie zapisał jeszcze żadnego wyniku.')}
+  }catch(e){if(manual)status('Nie udało się wczytać pliku z wynikami.')}
+}
+loadLive();setInterval(loadLive,10*6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadLive()});
+
+/* --- start --- */
+$('d-date').value=today();fillSettings();kupDefaults(true);renderAll();
+setInterval(()=>{renderAll();autoExtend()},60000);setInterval(tick,20000);
+const timer=setTimeout(()=>{if(!ready.cfg||!ready.dep)status('Dane jeszcze się nie wczytały — sprawdźcie połączenie. Strona pokaże je sama, gdy tylko dotrą.')},10000);
+function settle(k,snap){if(!snap.metadata.fromCache){ready[k]=true;if(ready.cfg&&ready.dep&&ready.kup&&ready.drw){clearTimeout(timer);if(/wczytały/.test($('status').textContent))status('')}}}
+(async()=>{
+  db=await claude.use('db');
+  if(!db){clearTimeout(timer);status('Zaloguj się do claude.ai, żeby zobaczyć Wasze wspólne dane.');return}
+  const err=e=>{clearTimeout(timer);status('Nie można wczytać danych ('+esc(e?.code||'błąd')+').')};
+  db.doc('config/main').onSnapshot(s=>{
+    if(s.exists){cfg=normCfg(s.data());cfgKnown=true}else if(!s.metadata.fromCache)cfgKnown=true;
+    settle('cfg',s);if(!cfgDirty)fillSettings();kupDefaults(false);renderAll();renderYear();autoExtend();
+    if(cfgKnown&&!cfg)status('Witajcie! Zacznijcie od ustawień: imiona, Wasze liczby i cena zakładu.');
+  },err);
+  db.collection('deposits').onSnapshot(q=>{deposits=q.docs.map(d=>{const x=d.data();const a=Math.round(num(x.amount,0,0,1e6)*100)/100;return a&&isDate(x.date)?{id:d.id,player:x.player==='p2'?'p2':'p1',amount:a,date:x.date,kind:x.kind==='out'?'out':'in',note:typeof x.note==='string'?x.note.slice(0,80):''}:null}).filter(Boolean);settle('dep',q);renderAll()},err);
+  db.collection('coupons').onSnapshot(q=>{coupons=q.docs.map(d=>normCoupon(d.id,d.data())).filter(Boolean);settle('kup',q);kupDefaults(false);renderAll();maybeAuto();autoExtend()},err);
+  db.collection('draws').onSnapshot(q=>{const o={};for(const d of q.docs){const r=normDraw(d.id,d.data());if(r)o[d.id]=r}dbDraws=o;settle('drw',q);mergeDraws()},err);
+  sample=await claude.use('sample');
+  if(sample){try{const l=await sample.limits();if(!l?.webSearch)sample=null}catch(e){sample=null}}
+  renderAll();maybeAuto();
+})();
+}
+</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js';
+import {getFirestore,doc,collection,getDoc,setDoc,updateDoc,deleteDoc,addDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js';
+const $=i=>document.getElementById(i),cfg=window.FIREBASE_CONFIG;
+if(!cfg||!cfg.apiKey||String(cfg.apiKey).includes('WKLEJ')){$('login').hidden=false;$('l-form').innerHTML='<h2>Brak konfiguracji</h2><p>Uzupełnij plik <b>config.js</b> danymi swojego projektu Firebase (instrukcja w README.md).</p>';throw new Error('Brak config.js')}
+const app=initializeApp(cfg),auth=getAuth(app),fs=getFirestore(app);
+/* Firestore nie zapisuje tablic w tablicach (np. zakłady [[...],[...]]), więc je opakowujemy */
+const enc=x=>Array.isArray(x)?x.map(i=>Array.isArray(i)?{_a:enc(i)}:enc(i)):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,enc(v)])):x;
+const dec=x=>Array.isArray(x)?x.map(dec):x&&typeof x==='object'?(Object.keys(x).length===1&&Array.isArray(x._a)?x._a.map(dec):Object.fromEntries(Object.entries(x).map(([k,v])=>[k,dec(v)]))):x;
+const err=e=>({code:e?.code==='permission-denied'?'invalid_argument':e?.code==='resource-exhausted'?'quota_exceeded':'unavailable',message:e?.message||''});
+const W=p=>p.catch(e=>{throw err(e)});
+const snapDoc=s=>{const d=s.exists()?dec(s.data()):undefined;return{id:s.id,exists:s.exists(),data:()=>d,metadata:s.metadata}};
+const dref=path=>{const r=doc(fs,path);return{id:r.id,path,get:()=>W(getDoc(r)).then(snapDoc),set:d=>W(setDoc(r,enc(d))),update:d=>W(updateDoc(r,enc(d))),delete:()=>W(deleteDoc(r)),onSnapshot:(n,e)=>onSnapshot(r,s=>n(snapDoc(s)),x=>e&&e(err(x)))}};
+const cref=path=>{const r=collection(fs,path);return{path,doc:id=>dref(path+'/'+(id||doc(r).id)),add:d=>W(addDoc(r,enc(d))).then(x=>dref(x.path)),onSnapshot:(n,e)=>onSnapshot(r,q=>n({docs:q.docs.map(snapDoc),size:q.size,empty:q.empty,metadata:q.metadata}),x=>e&&e(err(x)))}};
+const adapter={doc:dref,collection:cref};
+let started=false;
+onAuthStateChanged(auth,u=>{
+  if(u){$('login').hidden=true;$('logout').hidden=false;if(!started){started=true;window.__dbResolve(adapter)}}
+  else{if(started){location.reload();return}$('login').hidden=false;$('logout').hidden=true;setTimeout(()=>$('l-user').focus(),50)}
+});
+/* Logowanie na nazwę użytkownika: Firebase trzyma konta (hasła jako hash), nazwa zamienia się na techniczny adres */
+const USERS=((window.APP_CONFIG&&window.APP_CONFIG.uzytkownicy)||[]).map(u=>String(u).trim().toLowerCase()).filter(Boolean);
+const DOMAIN=(window.APP_CONFIG&&window.APP_CONFIG.domenaKont)||'nasze-mini-lotto.local';
+const toEmail=u=>u+'@'+DOMAIN;
+let setup=false;
+$('l-mode').addEventListener('click',()=>{setup=!setup;$('l-pass2-wrap').hidden=!setup;$('l-btn').textContent=setup?'Ustaw hasło i wejdź':'Zaloguj';$('l-mode').textContent=setup?'Mam już hasło — zaloguj':'Pierwsze logowanie? Ustaw hasło';$('l-info').textContent=setup?'Pierwszy raz: wpisz swoją nazwę użytkownika i wymyśl hasło (min. 6 znaków).':'Zaloguj się swoją nazwą użytkownika.';$('l-pass').autocomplete=setup?'new-password':'current-password';$('l-msg').textContent=''});
+$('l-form').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('l-msg');m.textContent='';
+  const u=$('l-user').value.trim().toLowerCase(),pw=$('l-pass').value;
+  if(!/^[a-z0-9._-]{2,30}$/.test(u)){m.textContent='Nazwa użytkownika: 2–30 znaków, litery bez polskich znaków, cyfry, kropka, myślnik.';return}
+  if(USERS.length&&!USERS.includes(u)){m.textContent='Nie ma takiego użytkownika.';return}
+  if(pw.length<6){m.textContent='Hasło musi mieć co najmniej 6 znaków.';return}
+  if(setup&&pw!==$('l-pass2').value){m.textContent='Hasła nie są takie same.';return}
+  $('l-btn').disabled=true;
+  try{setup?await createUserWithEmailAndPassword(auth,toEmail(u),pw):await signInWithEmailAndPassword(auth,toEmail(u),pw)}
+  catch(x){const c=x?.code||'';m.textContent=c==='auth/email-already-in-use'?'To konto ma już hasło — kliknij „Mam już hasło — zaloguj”.':/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'Zła nazwa użytkownika lub hasło.':c==='auth/too-many-requests'?'Za dużo prób. Spróbuj za kilka minut.':c==='auth/weak-password'?'Za słabe hasło (min. 6 znaków).':c==='auth/operation-not-allowed'?'W Firebase nie jest włączone logowanie „E-mail/hasło”.':'Nie udało się ('+(c||'błąd')+').'}
+  finally{$('l-btn').disabled=false}
+});
+$('logout').addEventListener('click',()=>signOut(auth));
+</script>
+</body>
+</html>
