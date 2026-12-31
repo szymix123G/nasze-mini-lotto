@@ -58,7 +58,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
   <label>Hasło<input id="l-pass" type="password" autocomplete="current-password" required></label>
   <label id="l-pass2-wrap" hidden>Powtórz hasło<input id="l-pass2" type="password" autocomplete="new-password"></label>
   <button type="submit" id="l-btn">Zaloguj</button>
-  <button type="button" class="ghost" id="l-mode">Pierwsze logowanie? Ustaw hasło</button>
+  <button type="button" class="ghost" id="l-mode">Pierwsze uruchomienie (admin): ustaw hasło</button>
   <div id="l-msg" role="alert"></div>
 </form></div>
 <header class="hero">
@@ -245,7 +245,25 @@ td button{min-height:36px;padding:0 12px;font-size:14px}
       <div class="btns"><button class="ghost" id="s-addbet">Dodaj kolejny zakład</button></div>
     </div>
   </div>
-  <div class="btns" style="margin:20px 0 60px"><button id="s-save">Zapisz ustawienia</button><span id="s-msg" class="mut" style="align-self:center"></span></div>
+  <div class="btns" style="margin:20px 0 28px"><button id="s-save">Zapisz ustawienia</button><span id="s-msg" class="mut" style="align-self:center"></span></div>
+  <div class="grid2" style="margin:0 0 60px">
+    <div class="panel" id="acc-admin" hidden>
+      <h3>Konta graczy <span class="mut" style="font-size:15px">(tylko admin)</span></h3>
+      <p class="mut" style="margin:0;font-size:15px">Nadaj każdemu graczowi pierwsze hasło (min. 6 znaków) i przekaż mu je osobiście. Po zalogowaniu gracz może je zmienić.</p>
+      <div id="acc-list" style="display:grid;gap:12px"></div>
+      <div id="acc-msg" class="mut"></div>
+    </div>
+    <div class="panel" id="acc-me" hidden>
+      <h3>Moje hasło</h3>
+      <p class="mut" style="margin:0;font-size:15px" id="acc-who"></p>
+      <div class="form">
+        <label>Nowe hasło<input id="pw-new" type="password" autocomplete="new-password" minlength="6"></label>
+        <label>Powtórz<input id="pw-new2" type="password" autocomplete="new-password" minlength="6"></label>
+      </div>
+      <div class="btns"><button id="pw-save">Zmień hasło</button></div>
+      <div id="pw-msg" class="mut"></div>
+    </div>
+  </div>
 </section>
 </main>
 
@@ -629,7 +647,7 @@ function settle(k,snap){if(!snap.metadata.fromCache){ready[k]=true;if(ready.cfg&
 </script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,updatePassword,signOut} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js';
 import {getFirestore,doc,collection,getDoc,setDoc,updateDoc,deleteDoc,addDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js';
 const $=i=>document.getElementById(i),cfg=window.FIREBASE_CONFIG;
 if(!cfg||!cfg.apiKey||String(cfg.apiKey).includes('WKLEJ')){$('login').hidden=false;$('l-form').innerHTML='<h2>Brak konfiguracji</h2><p>Uzupełnij plik <b>config.js</b> danymi swojego projektu Firebase (instrukcja w README.md).</p>';throw new Error('Brak config.js')}
@@ -645,20 +663,23 @@ const cref=path=>{const r=collection(fs,path);return{path,doc:id=>dref(path+'/'+
 const adapter={doc:dref,collection:cref};
 let started=false;
 onAuthStateChanged(auth,u=>{
-  if(u){$('login').hidden=true;$('logout').hidden=false;if(!started){started=true;window.__dbResolve(adapter)}}
+  if(u){$('login').hidden=true;$('logout').hidden=false;showAccounts(u);if(!started){started=true;window.__dbResolve(adapter)}}
   else{if(started){location.reload();return}$('login').hidden=false;$('logout').hidden=true;setTimeout(()=>$('l-user').focus(),50)}
 });
 /* Logowanie na nazwę użytkownika: Firebase trzyma konta (hasła jako hash), nazwa zamienia się na techniczny adres */
 const USERS=((window.APP_CONFIG&&window.APP_CONFIG.uzytkownicy)||[]).map(u=>String(u).trim().toLowerCase()).filter(Boolean);
+const ADMIN=String((window.APP_CONFIG&&window.APP_CONFIG.admin)||'admin').trim().toLowerCase();
+const ALL=[ADMIN,...USERS.filter(u=>u!==ADMIN)];
 const DOMAIN=(window.APP_CONFIG&&window.APP_CONFIG.domenaKont)||'nasze-mini-lotto.local';
 const toEmail=u=>u+'@'+DOMAIN;
 let setup=false;
-$('l-mode').addEventListener('click',()=>{setup=!setup;$('l-pass2-wrap').hidden=!setup;$('l-btn').textContent=setup?'Ustaw hasło i wejdź':'Zaloguj';$('l-mode').textContent=setup?'Mam już hasło — zaloguj':'Pierwsze logowanie? Ustaw hasło';$('l-info').textContent=setup?'Pierwszy raz: wpisz swoją nazwę użytkownika i wymyśl hasło (min. 6 znaków).':'Zaloguj się swoją nazwą użytkownika.';$('l-pass').autocomplete=setup?'new-password':'current-password';$('l-msg').textContent=''});
+$('l-mode').addEventListener('click',()=>{setup=!setup;$('l-pass2-wrap').hidden=!setup;$('l-btn').textContent=setup?'Ustaw hasło admina i wejdź':'Zaloguj';$('l-mode').textContent=setup?'Mam już hasło — zaloguj':'Pierwsze uruchomienie (admin): ustaw hasło';$('l-info').textContent=setup?`Tylko raz, dla konta „${ADMIN}”: wpisz tę nazwę i wymyśl hasło (min. 6 znaków). Graczom hasła nada admin w Ustawieniach.`:'Zaloguj się swoją nazwą użytkownika.';if(setup)$('l-user').value=ADMIN;$('l-pass').autocomplete=setup?'new-password':'current-password';$('l-msg').textContent=''});
 $('l-form').addEventListener('submit',async e=>{
   e.preventDefault();const m=$('l-msg');m.textContent='';
   const u=$('l-user').value.trim().toLowerCase(),pw=$('l-pass').value;
   if(!/^[a-z0-9._-]{2,30}$/.test(u)){m.textContent='Nazwa użytkownika: 2–30 znaków, litery bez polskich znaków, cyfry, kropka, myślnik.';return}
-  if(USERS.length&&!USERS.includes(u)){m.textContent='Nie ma takiego użytkownika.';return}
+  if(!ALL.includes(u)){m.textContent='Nie ma takiego użytkownika.';return}
+  if(setup&&u!==ADMIN){m.textContent=`Hasło dla „${u}” nadaje admin. Tu ustawia się tylko hasło admina.`;return}
   if(pw.length<6){m.textContent='Hasło musi mieć co najmniej 6 znaków.';return}
   if(setup&&pw!==$('l-pass2').value){m.textContent='Hasła nie są takie same.';return}
   $('l-btn').disabled=true;
@@ -667,6 +688,29 @@ $('l-form').addEventListener('submit',async e=>{
   finally{$('l-btn').disabled=false}
 });
 $('logout').addEventListener('click',()=>signOut(auth));
+/* Panel kont: admin nadaje pierwsze hasła graczom (przez drugą instancję Firebase, żeby nie wylogować admina) */
+const nameOf=u=>String(u.email||'').split('@')[0];
+let sec=null;
+function showAccounts(u){
+  const me=nameOf(u);$('acc-me').hidden=false;$('acc-who').textContent=`Zalogowano jako: ${me}`;
+  if(me!==ADMIN){$('acc-admin').hidden=true;return}
+  $('acc-admin').hidden=false;
+  $('acc-list').innerHTML=USERS.filter(x=>x!==ADMIN).map(x=>`<div class="form" style="align-items:end"><label>Pierwsze hasło dla <b>${x.replace(/[^a-z0-9._-]/g,'')}</b><input type="password" autocomplete="new-password" minlength="6" data-pw="${x.replace(/[^a-z0-9._-]/g,'')}"></label><button type="button" data-mk="${x.replace(/[^a-z0-9._-]/g,'')}">Utwórz konto</button></div>`).join('')||'<p class="mut">Brak graczy w config.js.</p>';
+}
+$('acc-list').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-mk]');if(!b)return;const name=b.dataset.mk,inp=document.querySelector(`[data-pw="${name}"]`),m=$('acc-msg');
+  if(!inp||inp.value.length<6){m.textContent='Hasło musi mieć co najmniej 6 znaków.';return}
+  b.disabled=true;m.textContent='Tworzę konto…';
+  try{sec=sec||getAuth(initializeApp(cfg,'admin-tworzenie-kont'));await createUserWithEmailAndPassword(sec,toEmail(name),inp.value);await signOut(sec);inp.value='';m.textContent=`Konto „${name}” utworzone. Przekaż hasło osobiście, nie przez czat.`}
+  catch(x){m.textContent=x?.code==='auth/email-already-in-use'?`Konto „${name}” już istnieje. Hasło zmienia sam gracz po zalogowaniu; zapomniane hasło: Firebase → Authentication → Users → usuń konto i utwórz je tu ponownie.`:x?.code==='auth/weak-password'?'Za słabe hasło.':'Nie udało się ('+(x?.code||'błąd')+').'}
+  finally{b.disabled=false}
+});
+$('pw-save').addEventListener('click',async()=>{
+  const m=$('pw-msg'),a=$('pw-new').value,b=$('pw-new2').value;
+  if(a.length<6){m.textContent='Hasło musi mieć co najmniej 6 znaków.';return}if(a!==b){m.textContent='Hasła nie są takie same.';return}
+  try{await updatePassword(auth.currentUser,a);$('pw-new').value='';$('pw-new2').value='';m.textContent='Hasło zmienione.'}
+  catch(x){m.textContent=x?.code==='auth/requires-recent-login'?'Ze względów bezpieczeństwa wyloguj się, zaloguj ponownie i od razu zmień hasło.':'Nie udało się ('+(x?.code||'błąd')+').'}
+});
 </script>
 </body>
 </html>

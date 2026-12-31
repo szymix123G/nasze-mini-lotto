@@ -24,7 +24,7 @@ Wspólna aplikacja do gry w Mini Lotto we dwoje: budżet, kupony, trafienia, wyg
 3. **Authentication → Sign-in method → E-mail/hasło → Włącz.** To ta sama metoda, co przy logowaniu nazwą użytkownika: aplikacja zamienia nazwę na techniczny adres w stylu `damian@nasze-mini-lotto.local`, którego nikt nie wpisuje i na który nic nie przychodzi.
 4. **Firestore Database → Utwórz bazę**: tryb produkcyjny, region np. `europe-central2` (Warszawa).
 5. **Firestore Database → Reguły**: wklej zawartość `firestore.rules` i kliknij **Opublikuj**.
-6. Nazwy użytkowników są ustawione na **`damian`** i **`czak`**. Jeśli chcesz inne, zmień je w `config.js` (`uzytkownicy`) i w `firestore.rules`, w obu miejscach tak samo.
+6. Konta to **`admin`** (zarządza kontami) oraz gracze **`damian`** i **`czak`**. Jeśli chcesz inne nazwy, zmień je w `config.js` (`admin`, `uzytkownicy`) i w `firestore.rules`, w obu miejscach tak samo.
 
 ## 2. GitHub
 
@@ -38,8 +38,10 @@ Po minucie lub dwóch strona będzie pod adresem `https://TWOJA-NAZWA.github.io/
 
 ## 3. Pierwsze uruchomienie
 
-- Każde z Was za pierwszym razem klika **„Pierwsze logowanie? Ustaw hasło”**, wpisuje swoją nazwę użytkownika i wymyśla hasło (min. 6 znaków). Potem loguje się już zwykle.
-- Zapomniane hasło: **Firebase → Authentication → Users**, usuń to konto, a potem ustaw hasło od nowa przez „Pierwsze logowanie”. Wspólne dane zostają nietknięte.
+- **Od razu po włączeniu strony** admin klika **„Pierwsze uruchomienie (admin): ustaw hasło”**, wpisuje nazwę `admin` i wymyśla hasło. Robi się to tylko raz.
+- Admin wchodzi w **Ustawienia → Konta graczy** i nadaje pierwsze hasła kontom `damian` i `czak`. Przekazuje je osobiście, nie przez czat.
+- Każdy po zalogowaniu może zmienić swoje hasło w **Ustawienia → Moje hasło**.
+- Zapomniane hasło gracza: **Firebase → Authentication → Users**, usuń to konto, a admin utworzy je ponownie w aplikacji. Wspólne dane zostają nietknięte.
 - Dane z wersji w Claude **nie przenoszą się same**. W **Ustawieniach** wpisz imiona i Wasze 2 zakłady, a w **Budżecie** dotychczasowe wpłaty. Kupon na kolejne 10 losowań doda się sam, bo opcja „Gramy codziennie” jest włączona.
 
 ## Jak działa automat z wynikami
@@ -53,5 +55,5 @@ Po minucie lub dwóch strona będzie pod adresem `https://TWOJA-NAZWA.github.io/
 
 ## Ważne
 
-- Plik `config.js` z danymi Firebase może być publiczny, bo dostęp chronią reguły z `firestore.rules`. Tylko Wasze dwa konta mogą odczytywać i zapisywać dane. Obcy nie założy też konta na Waszą nazwę, bo pierwsze ustawienie hasła zajmuje ją na stałe, więc zróbcie to od razu po wgraniu strony.
+- Plik `config.js` z danymi Firebase może być publiczny, bo dostęp chronią reguły z `firestore.rules`. Tylko Wasze dwa konta mogą odczytywać i zapisywać dane. Nazwę konta zajmuje na stałe pierwsze ustawienie hasła, dlatego admin powinien od razu ustawić swoje hasło i utworzyć konta graczy.
 - Historia lat 2020–2026 to symulacja Waszych obecnych liczb. Rok 2027 jest liczony z prawdziwych losowań.

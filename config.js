@@ -16,6 +16,9 @@ window.APP_CONFIG = {
   //    Te same nazwy wpisz w firestore.rules.
   uzytkownicy: ["damian", "czak"],
 
+  // Konto admina: ustawia sobie hasło przy pierwszym uruchomieniu i nadaje pierwsze hasła graczom.
+  admin: "admin",
+
   // Techniczna końcówka kont w Firebase (nikt jej nie wpisuje). Zostaw bez zmian.
   domenaKont: "nasze-mini-lotto.local",
 

@@ -1,11 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Dostęp mają tylko te dwa konta. Zmień "damian" i "czak", jeśli w config.js
+    // Dostęp mają tylko te trzy konta (admin + dwóch graczy). Zmień "damian" i "czak", jeśli w config.js
     // wpisałeś inne nazwy użytkowników (końcówka @nasze-mini-lotto.local zostaje).
     function gracz() {
       return request.auth != null
-        && request.auth.token.email in ['damian@nasze-mini-lotto.local', 'czak@nasze-mini-lotto.local'];
+        && request.auth.token.email in ['admin@nasze-mini-lotto.local', 'damian@nasze-mini-lotto.local', 'czak@nasze-mini-lotto.local'];
     }
     match /{document=**} {
       allow read, write: if gracz();
