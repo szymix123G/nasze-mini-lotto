@@ -262,6 +262,13 @@ td button{min-height:36px;padding:0 12px;font-size:14px}
       <div id="acc-list" style="display:grid;gap:12px"></div>
       <div id="acc-msg" class="mut"></div>
     </div>
+    <div class="panel" id="push-panel" hidden>
+      <h3>Powiadomienia na telefon</h3>
+      <p class="mut" style="margin:0;font-size:15px">Po każdym losowaniu: czy kupon wygrał i ile, albo że nie wygrał. Do tego ostrzeżenie, gdy kończą się środki na kolejny kupon. Włącz osobno na każdym telefonie.</p>
+      <p id="push-state" style="margin:0;font-weight:500"></p>
+      <div class="btns"><button id="push-on">Włącz na tym urządzeniu</button><button class="ghost" id="push-test" hidden>Próbne powiadomienie</button><button class="ghost" id="push-off" hidden>Wyłącz</button></div>
+      <div id="push-msg" class="mut"></div>
+    </div>
     <div class="panel" id="acc-me" hidden>
       <h3>Moje hasło</h3>
       <p class="mut" style="margin:0;font-size:15px" id="acc-who"></p>
@@ -658,6 +665,7 @@ function settle(k,snap){if(!snap.metadata.fromCache){ready[k]=true;if(ready.cfg&
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,updatePassword,signOut} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js';
 import {getFirestore,doc,collection,getDoc,setDoc,updateDoc,deleteDoc,addDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js';
+import {getMessaging,getToken,deleteToken,isSupported} from 'https://www.gstatic.com/firebasejs/10.12.4/firebase-messaging.js';
 const $=i=>document.getElementById(i),cfg=window.FIREBASE_CONFIG;
 if(!cfg||!cfg.apiKey||String(cfg.apiKey).includes('WKLEJ')){$('login').hidden=false;$('l-form').innerHTML='<h2>Brak konfiguracji</h2><p>Uzupełnij plik <b>config.js</b> danymi swojego projektu Firebase (instrukcja w README.md).</p>';throw new Error('Brak config.js')}
 const app=initializeApp(cfg),auth=getAuth(app),fs=getFirestore(app);
@@ -672,7 +680,7 @@ const cref=path=>{const r=collection(fs,path);return{path,doc:id=>dref(path+'/'+
 const adapter={doc:dref,collection:cref};
 let started=false;
 onAuthStateChanged(auth,u=>{
-  if(u){if(sessionLeft()<=0){endSession();return}$('login').hidden=true;$('logout').hidden=false;showAccounts(u);tickSession();if(!started){started=true;window.__dbResolve(adapter)}}
+  if(u){if(sessionLeft()<=0){endSession();return}$('login').hidden=true;$('logout').hidden=false;showAccounts(u);tickSession();pushInit(u);if(!started){started=true;window.__dbResolve(adapter)}}
   else{if(started){try{sessionStorage.setItem('ml-timeout','1')}catch(e){}location.reload();return}$('login').hidden=false;try{if(sessionStorage.getItem('ml-timeout')){sessionStorage.removeItem('ml-timeout');$('l-msg').textContent='Wylogowano. Zaloguj się ponownie.'}}catch(e){}$('logout').hidden=true;setTimeout(()=>$('l-user').focus(),50)}
 });
 /* Logowanie na nazwę użytkownika: Firebase trzyma konta (hasła jako hash), nazwa zamienia się na techniczny adres */
@@ -708,6 +716,37 @@ function endSession(){try{localStorage.removeItem(KEY)}catch(e){}signOut(auth)}
 function tickSession(){if(!auth.currentUser)return;const l=sessionLeft();if(l<=0){endSession();return}$('logout').textContent=`Wyloguj (${Math.ceil(l/6e4)} min)`}
 setInterval(tickSession,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickSession()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Powiadomienia push (Firebase Cloud Messaging). Wysyła je automat na GitHubie po każdym losowaniu. */
+const VAPID=String((window.APP_CONFIG&&window.APP_CONFIG.vapidKey)||'').trim(),PKEY='ml-push-id';
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let pushUser='',msgApi=null;
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,40);
+function pushShow(on,txt){$('push-state').textContent=txt;$('push-on').textContent=on?'Odśwież na tym urządzeniu':'Włącz na tym urządzeniu';$('push-test').hidden=!on;$('push-off').hidden=!on}
+async function pushReady(){if(!VAPID)throw new Error('novapid');if(!('serviceWorker' in navigator)||!('Notification' in window)||!(await isSupported().catch(()=>false)))throw new Error('unsupported');msgApi=msgApi||getMessaging(app);const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;return reg}
+async function pushSave(reg){const token=await getToken(msgApi,{vapidKey:VAPID,serviceWorkerRegistration:reg});if(!token)throw new Error('notoken');const id=await sha(token);await setDoc(doc(fs,'push/'+id),{token,user:pushUser,ua:navigator.userAgent.slice(0,160),at:Date.now()});try{localStorage.setItem(PKEY,id)}catch(e){}return id}
+function pushErr(x){const c=String(x?.message||x?.code||'');return c==='novapid'?'Brakuje klucza powiadomień (vapidKey) w config.js.':c==='unsupported'?(isIOS&&!standalone?'Na iPhonie najpierw dodaj aplikację do ekranu początkowego (Udostępnij → Do ekranu początkowego) i otwórz ją z ikony. Wymagany iOS 16.4 lub nowszy.':'Ta przeglądarka nie obsługuje powiadomień push.'):c==='denied'?'Powiadomienia są zablokowane. Włącz je w ustawieniach telefonu lub przeglądarki dla tej aplikacji.':/permission-denied/.test(c)?'Baza nie pozwoliła zapisać urządzenia. Sprawdź reguły Firestore.':'Nie udało się włączyć powiadomień ('+c+').'}
+async function pushInit(u){
+  pushUser=nameOf(u);$('push-panel').hidden=false;
+  let id='';try{id=localStorage.getItem(PKEY)||''}catch(e){}
+  const perm=('Notification' in window)?Notification.permission:'unsupported';
+  if(perm==='granted'&&id){pushShow(true,'Włączone na tym urządzeniu.');try{await pushSave(await pushReady())}catch(e){}}
+  else pushShow(false,perm==='denied'?'Zablokowane w ustawieniach telefonu.':isIOS&&!standalone?'Na iPhonie działa tylko po dodaniu aplikacji do ekranu początkowego.':'Wyłączone na tym urządzeniu.');
+}
+$('push-on').addEventListener('click',async()=>{
+  const m=$('push-msg');m.textContent='Włączam…';$('push-on').disabled=true;
+  try{const reg=await pushReady();const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('denied');await pushSave(reg);pushShow(true,'Włączone na tym urządzeniu.');m.textContent='Gotowe. Powiadomienia przyjdą po następnym losowaniu.'}
+  catch(x){m.textContent=pushErr(x)}finally{$('push-on').disabled=false}
+});
+$('push-test').addEventListener('click',async()=>{
+  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification('Nasze Mini Lotto',{body:'Tak będą wyglądać powiadomienia o wynikach i środkach.',icon:'ikony/ikona-192.png',badge:'ikony/ikona-192.png'});$('push-msg').textContent='Wysłane na to urządzenie.'}
+  catch(x){$('push-msg').textContent='Nie udało się pokazać powiadomienia.'}
+});
+$('push-off').addEventListener('click',async()=>{
+  const m=$('push-msg');let id='';try{id=localStorage.getItem(PKEY)||''}catch(e){}
+  try{if(msgApi)await deleteToken(msgApi).catch(()=>{});if(id)await deleteDoc(doc(fs,'push/'+id));try{localStorage.removeItem(PKEY)}catch(e){}pushShow(false,'Wyłączone na tym urządzeniu.');m.textContent='Powiadomienia wyłączone.'}
+  catch(x){m.textContent='Nie udało się wyłączyć ('+(x?.code||'błąd')+').'}
+});
 /* Panel kont: admin nadaje pierwsze hasła graczom (przez drugą instancję Firebase, żeby nie wylogować admina) */
 const nameOf=u=>String(u.email||'').split('@')[0];
 let sec=null;

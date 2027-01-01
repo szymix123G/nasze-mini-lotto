@@ -22,6 +22,10 @@ window.APP_CONFIG = {
   // Po ilu minutach od zalogowania aplikacja sama wyloguje.
   sesjaMinuty: 30,
 
+  // Klucz publiczny do powiadomień push (Firebase → Ustawienia projektu → Cloud Messaging →
+  // Web Push certificates → Key pair). Nie jest tajny.
+  vapidKey: "",
+
   // Techniczna końcówka kont w Firebase (nikt jej nie wpisuje). Zostaw bez zmian.
   domenaKont: "nasze-mini-lotto.local",
 

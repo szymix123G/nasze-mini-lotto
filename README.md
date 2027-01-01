@@ -57,3 +57,17 @@ Po minucie lub dwóch strona będzie pod adresem `https://TWOJA-NAZWA.github.io/
 
 - Plik `config.js` z danymi Firebase może być publiczny, bo dostęp chronią reguły z `firestore.rules`. Tylko Wasze dwa konta mogą odczytywać i zapisywać dane. Nazwę konta zajmuje na stałe pierwsze ustawienie hasła, dlatego admin powinien od razu ustawić swoje hasło i utworzyć konta graczy.
 - Historia lat 2020–2026 to symulacja Waszych obecnych liczb. Rok 2027 jest liczony z prawdziwych losowań.
+
+## Powiadomienia push
+
+Po każdym losowaniu automat na GitHubie wysyła na telefony:
+- **wynik:** „Wygrana w Mini Lotto!” z kwotą albo „bez wygranej” z liczbą trafień każdego zakładu,
+- **kwotę wygranej**, jeśli przy pierwszym powiadomieniu nie była jeszcze znana,
+- **„Kończą się środki”**, gdy na kolejny kupon brakuje pieniędzy, a na obecnym zostało 3 losowania lub mniej (albo budżet jest na minusie). Przychodzi najwyżej raz dziennie.
+
+Automat sam dopisuje też kolejny kupon, gdy włączone jest „Gramy codziennie”, nawet jeśli nikt nie otworzy aplikacji.
+
+**Jednorazowa konfiguracja:**
+1. **Klucz publiczny:** Firebase → ⚙️ **Project settings → Cloud Messaging → Web Push certificates → Generate key pair**. Skopiuj klucz (długi ciąg znaków) do `config.js` w pole `vapidKey`. Nie jest tajny.
+2. **Klucz serwisowy (tajny):** Firebase → ⚙️ **Project settings → Service accounts → Generate new private key**. Pobierze się plik `.json`. Na GitHubie: **Settings → Secrets and variables → Actions → New repository secret**, nazwa **`FIREBASE_SERVICE_ACCOUNT`**, a jako wartość wklej **całą zawartość** pliku. Nie wysyłaj tego pliku nikomu ani nie wgrywaj go do repozytorium. Po dodaniu sekretu usuń plik z komputera.
+3. **Na każdym telefonie:** zaloguj się w aplikacji → **Ustawienia → Powiadomienia na telefon → Włącz na tym urządzeniu** i zgódź się na powiadomienia. Na iPhonie działa to tylko w aplikacji dodanej do ekranu początkowego (iOS 16.4+).

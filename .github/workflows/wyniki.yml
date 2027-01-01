@@ -25,6 +25,13 @@ jobs:
           node-version: 20
       - name: Pobierz wyniki
         run: node scripts/pobierz-wyniki.mjs
+      - name: Powiadomienia push (wygrana, brak wygranej, środki)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "Brak sekretu FIREBASE_SERVICE_ACCOUNT — powiadomienia wyłączone"; exit 0; fi
+          npm install --no-save --no-audit --no-fund firebase-admin@12
+          node scripts/powiadomienia.mjs
       - name: Zapisz nowe wyniki w repozytorium
         run: |
           if git diff --quiet -- wyniki-biezace.json; then echo "Brak nowych wyników"; exit 0; fi
